@@ -1,9 +1,12 @@
 ^\.git
 ^\.github$
-^data-raw$
 ^README\.Rmd$
 ^CONTRIBUTING\.md$
+^data-raw($|/)
 ^\.local($|/)
+^tests/testthat/_problems($|/)
+^tests/testthat/_snaps($|/)
+\.lock$
 ^\.Rproj\.user($|/)
 ^.*\.Rproj$
 (^|/)\.Rhistory$

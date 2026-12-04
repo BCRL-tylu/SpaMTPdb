@@ -1,3 +1,78 @@
+# SpaMTPdb 0.99.7
+
+* Standardised all exported function arguments to camelCase (`defaultOnly`,
+  `localDir`, `fallbackUrl`, `cacheDir`) to match SpaMTP across the package
+  family.
+* Added strict upfront argument validation at entry across all exported
+  functions (`spaMTPdbResources()`, `spaMTPdbResource()`, `spaMTPdbBundle()`,
+  `spaMTPdbGeneReference()`, and `prefetchSpaMTPdb()`), rejecting invalid
+  logical flags, path arguments, resource names, `Hub` handles, and
+  multi-element vectors before touching any manifest, cache, or network
+  resource, and ensured every `stop()` in `R/` uses `call. = FALSE`.
+* Replaced the private `tools::R_user_dir()` download cache (and dropped the
+  legacy 0.99.6 loose-file fallback inside `cacheDir`) with verified
+  `BiocFileCache` storage: downloads use direct HTTP `GET` into a temporary file
+  in `cacheDir` (eliminating `BiocFileCache::bfcdownload()` HTTP `HEAD` 500
+  warnings against Zenodo), verify size and MD5 before touching
+  `BiocFileCache`, and register verified files atomically via
+  `bfcadd(rtype = "local", action = "move")` under a millisecond-duration write
+  lock so concurrent `offline = TRUE` reads and downloads of other resources
+  never block on in-flight network transfers.
+* Scaled per-resource download lock timeouts to `(retries * timeout + 30)` s
+  with informative waiting messages when another process is already downloading
+  the same resource, restricted `.spamtpdb_bfc_init.lock` strictly to initial
+  `BiocFileCache.sqlite` creation, cleaned up temporary download files on
+  failure or exit, checked cache writability upfront with actionable relocation
+  guidance, and applied group-writable (`0664`) permissions to lock and cache
+  files for shared HPC directories.
+* Treated empty strings (`""`) in `SpaMTPdb.cache_dir`, `SpaMTPdb.resource_dir`,
+  and `SpaMTPdb.gene_reference_dir` options as unset (consistent with
+  environment variables), rejected unknown `category` names in
+  `spaMTPdbResources()`, and raised an immediate actionable error whenever an
+  explicit `localDir` or configured option/environment directory
+  (`SPAMTPDB_RESOURCE_DIR`, `SPAMTPDB_GENE_REFERENCE_DIR`) does not exist.
+* Added `prefetchSpaMTPdb()` to stage and verify default RaMP resources,
+  `smiles_features`, and the HGNC gene archive on HPC login nodes without
+  deserialising large objects into memory; added a `description` column to
+  `spaMTPdbResources()` and a task-to-resources mapping table in
+  `?spaMTPdbBundle` and the vignette; added download size/source progress
+  messages, one-time cold `AnnotationHub` index notices, and single-Hub session
+  reuse; documented cache paths, disk usage, and cleanup in the vignette; and
+  included valid resource names and offline/prefetch hints in error messages.
+* Returned `S4Vectors::DataFrame` from `spaMTPdbResources()`,
+  `spaMTPdbResource(..., metadata = TRUE)`, and `spaMTPdbGeneReference()`,
+  moving HGNC provenance from `attr()` to
+  `S4Vectors::metadata(x)$spamtp_gene_reference` and documenting how the fixed
+  HGNC archive relates to `org.Hs.eg.db` / `AnnotationHub` `OrgDb` resources.
+* Keyed the RaMP `3.0.7` pathway interaction correction maps explicitly by
+  resource version (`version == "3.0.7"`), skipping redundant SHA-256 object
+  re-serialisation when the underlying `.rds` file has already passed manifest
+  size and MD5 verification while retaining full SHA-256 fingerprint checking
+  and mismatch warnings for unverified or Hub-loaded objects.
+* Updated the vignette to load and inspect the real `ramp_db_metadata`
+  resource, show the AnnotationHub lookup pattern, clarify how manifest
+  size/MD5 verification on local/Zenodo/`BiocFileCache` files differs from
+  class checking on `AnnotationHub`-served R objects, and move maintainer
+  release notes to `inst/scripts/README.md`.
+* Consolidated all maintainer recipes into `inst/scripts/` (removing the
+  duplicate `data-raw/` directory), added `inst/scripts/extract_ramp_tables.R`
+  documenting the exact NCATS RaMP-DB 3.0.7 SQLite extraction and
+  column-pruning queries, and verified source-checkout paths across all
+  maintainer scripts.
+* Optimised `ramp_hmdb` and pathway topology interaction-patch application by
+  avoiding per-pathway `[.data.frame` dispatch across 48,671 pathways, reducing
+  load overhead by ~6x while preserving identical R objects.
+* Updated `inst/scripts/precompute_smiles_features.R` to require SpaMTP SMILES
+  engine >= 2.2.0 (verifying deprotonated phosphate, deprotonated sulfonate,
+  phosphatidylcholine zwitterion, metal carboxylate salt, organic counter-ion
+  stripping, and duplicate salt component de-duplication probes), stamp
+  `smiles_engine_version` strictly from detected output attributes, align the
+  14-field `graph_harmonisation` metadata in `extract_ramp_tables.R`, and
+  declare `DBI` and `RSQLite` in `Suggests`.
+* Documented per-database upstream licences and terms of use in
+  `inst/COPYRIGHTS`, `inst/extdata/metadata.csv`, and `README.md`, and aligned
+  author ORCIDs and `FunctionalAnnotation` `biocViews` in `DESCRIPTION`.
+
 # SpaMTPdb 0.99.6
 
 * Own pathway interaction conversion and provenance in the resource package.

@@ -16,11 +16,14 @@ pruning rules require a new resource version.
 ## Preparing a resource update
 
 1. Record the upstream versions, licences, pruning rules and source checksums.
-2. Stage files outside the package or under ignored `data-raw/staging/`.
+2. Stage files outside the package directory (for example, in
+   `../SpaMTPdb-resources/`).
    `inst/scripts/stage_resources.R` reads an explicitly supplied archival
    SpaMTP checkout containing the original `data/*.rda` objects, or an already
    populated staging directory. The current software package does not bundle
-   these database objects.
+   these database objects. See `inst/scripts/README.md` for all maintainer
+   recipes, SMILES engine versioning (`>= 2.0.0`), and planned topology
+   schemas.
 3. Verify object classes, dimensions, cross-table identifiers, file sizes and
    MD5 checksums. Keep the existing RaMP 3.0.7 snapshot unchanged.
 4. For a shared collection, use `inst/scripts/prepare-shared-release.R` to

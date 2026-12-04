@@ -19,13 +19,33 @@
 ## to verify each cached file.
 
 args <- commandArgs(trailingOnly = TRUE)
-source_root <- if (length(args) >= 1L) args[[1L]] else "../SpaMTP-bioc-main"
+source_root <- if (length(args) >= 1L) args[[1L]] else ""
 output_root <- if (length(args) >= 2L) args[[2L]] else "../SpaMTPdb-resources"
 version <- if (length(args) >= 3L) args[[3L]] else "3.0.7"
 record_id <- if (length(args) >= 4L) {
     args[[4L]]
 } else {
     Sys.getenv("SPAMTPDB_ZENODO_RECORD", "")
+}
+
+script_arg <- grep(
+    "^--file=", commandArgs(trailingOnly = FALSE), value = TRUE
+)[1L]
+script_path <- if (!is.na(script_arg) && nzchar(script_arg)) {
+    sub("^--file=", "", script_arg)
+} else {
+    file.path("inst", "scripts", "stage_resources.R")
+}
+script_dir <- dirname(normalizePath(script_path, mustWork = FALSE))
+package_root <- normalizePath(
+    file.path(script_dir, "..", ".."), mustWork = FALSE
+)
+if (!file.exists(file.path(package_root, "DESCRIPTION")) ||
+    !dir.exists(file.path(package_root, "inst", "manifest"))) {
+    stop(
+        "Run maintainer scripts from a SpaMTPdb source checkout.",
+        call. = FALSE
+    )
 }
 
 if (!nzchar(record_id)) {
@@ -40,11 +60,6 @@ if (!grepl("^[0-9]+$", record_id)) {
     stop("Zenodo record ID must be numeric, got '", record_id, "'.", call. = FALSE)
 }
 
-script_arg <- grep("^--file=", commandArgs(), value = TRUE)[1L]
-script_path <- sub("^--file=", "", script_arg)
-package_root <- normalizePath(
-    file.path(dirname(script_path), "..", ".."), mustWork = TRUE
-)
 version_dir <- file.path(normalizePath(output_root, mustWork = FALSE), version)
 dir.create(version_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -111,11 +126,6 @@ for (field in c("r_data_class", "rows", "columns", "object_bytes", "bytes", "md5
     resources[[field]] <- rep(NA, nrow(resources))
 }
 
-# Corrections belong to the resource build. Existing registered versions retain
-# their immutable bytes; the loader handles those historical snapshots.
-source(file.path(package_root, "R", "pathway-interactions.R"))
-registered_version <- !is.null(previous) && any(as.character(previous$version) == version)
-
 for (i in seq_len(nrow(resources))) {
     resource <- resources$resource[[i]]
     target <- file.path(version_dir, paste0(resource, ".rds"))
@@ -128,14 +138,23 @@ for (i in seq_len(nrow(resources))) {
                 call. = FALSE
             )
         }
+        if (!nzchar(source_root) || !dir.exists(source_root)) {
+            stop(
+                "Missing staged file: ", target,
+                ". Run inst/scripts/extract_ramp_tables.R first to extract ",
+                "RaMP tables from SQLite, or supply an archival SpaMTP 1.x ",
+                "source checkout containing data/*.rda as source_root.",
+                call. = FALSE
+            )
+        }
         source_file <- file.path(
             normalizePath(source_root, mustWork = TRUE), "data",
             resources$source_file[[i]]
         )
         if (!file.exists(source_file)) {
             stop("Missing source file: ", source_file,
-                 ". The Bioconductor software package no longer bundles databases. ",
-                 "Provide an explicit archival source checkout or pre-stage versioned resources.",
+                 ". Run inst/scripts/extract_ramp_tables.R for RaMP tables or ",
+                 "supply an archival checkout holding legacy data/*.rda files.",
                  call. = FALSE)
         }
         environment <- new.env(parent = emptyenv())
@@ -146,17 +165,8 @@ for (i in seq_len(nrow(resources))) {
                  call. = FALSE)
         }
         value <- environment[[object_name]]
-        if (!registered_version) value <- .spamtpdb_repair_pathway_interactions(
-            value, resource, file.path(package_root, "inst", "extdata"))
         saveRDS(value, target, compress = "xz", version = 3L)
         message("Staged ", resource, " -> ", target)
-    }
-
-    if (!registered_version && resource %in% c("ramp_kegg", "ramp_reactome", "ramp_wikipathway", "ramp_hmdb")) {
-        original <- readRDS(target)
-        corrected <- .spamtpdb_repair_pathway_interactions(
-            original, resource, file.path(package_root, "inst", "extdata"))
-        if (!identical(corrected, original)) saveRDS(corrected, target, compress = "xz", version = 3L)
     }
 
     bytes <- file.info(target)$size

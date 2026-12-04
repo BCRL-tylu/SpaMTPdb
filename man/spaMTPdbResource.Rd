@@ -7,12 +7,12 @@
 spaMTPdbResource(
   resource,
   version = "latest",
-  local_dir = NULL,
+  localDir = NULL,
   hub = NULL,
   metadata = FALSE,
   offline = FALSE,
-  fallback_url = TRUE,
-  cache_dir = NULL,
+  fallbackUrl = TRUE,
+  cacheDir = NULL,
   timeout = 1800,
   retries = 3L,
   verify = TRUE
@@ -23,20 +23,22 @@ spaMTPdbResource(
 
 \item{version}{Resource version or \code{"latest"}.}
 
-\item{local_dir}{Optional directory containing staged \code{.rds} resources.}
+\item{localDir}{Optional directory containing staged \code{.rds} resources.}
 
 \item{hub}{Optional pre-created \code{AnnotationHub} object.}
 
-\item{metadata}{Return the registry row without loading the resource.}
+\item{metadata}{Return the registry row as an \link[S4Vectors:DataFrame]{S4Vectors::DataFrame} without
+loading the resource.}
 
 \item{offline}{If \code{TRUE}, use local files or a verified cache only; never
 query AnnotationHub or Zenodo.}
 
-\item{fallback_url}{If \code{TRUE}, use the immutable Zenodo source URL when the
+\item{fallbackUrl}{If \code{TRUE}, use the immutable Zenodo source URL when the
 resource has not yet been ingested into AnnotationHub.}
 
-\item{cache_dir}{Cache directory for source-URL downloads. Defaults to the
-platform-specific user cache returned by \code{\link[tools:R_user_dir]{tools::R_user_dir()}}.}
+\item{cacheDir}{Cache directory managed by \code{BiocFileCache}
+for source-URL downloads. Defaults to \code{SpaMTPdb.cache_dir},
+\code{SPAMTPDB_CACHE_DIR}, or \code{\link[tools:R_user_dir]{tools::R_user_dir()}}.}
 
 \item{timeout}{One finite numeric timeout in seconds, at least 1, for the
 source-URL fallback.}
@@ -49,24 +51,35 @@ Set to \code{FALSE} only for intentional development fixtures. Downloaded and
 cached files are always verified; loaded object classes are always checked.}
 }
 \value{
-The requested R object, or its registry row when \code{metadata = TRUE}.
+The requested R object, or a single-row \link[S4Vectors:DataFrame]{S4Vectors::DataFrame} when
+\code{metadata = TRUE}.
 }
 \description{
-Resources are resolved in order: a staged local directory (\code{local_dir}, the
+Resources are resolved in order: a staged local directory (\code{localDir}, the
 \code{SpaMTPdb.resource_dir} option, or the \code{SPAMTPDB_RESOURCE_DIR} environment
-variable), a verified download cache, then the matching AnnotationHub record,
-and finally the immutable
-Zenodo source URL recorded in the resource manifest. Files retrieved from
-Zenodo and local files are verified against the recorded size and MD5
-checksum. The verified download cache is usable with \code{offline = TRUE}.
+variable), a verified \code{BiocFileCache} download cache, then
+the matching AnnotationHub record, and finally the immutable Zenodo source
+URL recorded in the resource manifest. Local files (when \code{verify = TRUE}),
+\code{BiocFileCache} entries, and Zenodo fallback downloads are verified against
+the recorded size and MD5 checksum, whereas \code{AnnotationHub}-served R objects
+rely on \code{AnnotationHub}'s cache management and are checked for expected R
+class on load. Verified \code{BiocFileCache} entries are usable with
+\code{offline = TRUE}.
 }
 \details{
 Pathway interaction resources preserve source reaction labels and
-per-edge direction. For the immutable RaMP 3.0.7 files, exact-fingerprint
-corrections are applied after verification. Their provenance is recorded
-in the \code{spamtp_interaction_repair} attribute; published files are
-unchanged. The staging recipe writes corrected interactions into new
-resource versions.
+per-edge direction. For the immutable RaMP 3.0.7 files, correction maps
+are applied on load and recorded in the \code{spamtp_interaction_repair}
+attribute; unverified or Hub-loaded topology objects are checked against
+the expected SHA-256 fingerprint first, emitting a warning and returning
+the resource unpatched on mismatch. Published files and checksums remain
+unchanged.
+
+Resources in category \code{"legacy"} (\code{default = FALSE}) are retained solely
+for reproducing published SpaMTP 1.x analyses and FMP10 workflows; new
+analyses should use the default RaMP 3.0.7 resources. Upstream database
+snapshots remain governed by their original provider terms as documented
+in \code{inst/COPYRIGHTS}.
 }
 \examples{
 spaMTPdbResource("chem_props", metadata = TRUE)

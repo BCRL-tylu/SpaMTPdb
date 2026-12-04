@@ -4,22 +4,23 @@
 \alias{spaMTPdbResources}
 \title{List SpaMTPdb resources}
 \usage{
-spaMTPdbResources(version = NULL, category = NULL, default_only = FALSE)
+spaMTPdbResources(version = NULL, category = NULL, defaultOnly = FALSE)
 }
 \arguments{
 \item{version}{RaMP/SpaMTPdb resource version. \code{NULL} selects all versions.}
 
-\item{category}{Optional resource category.}
+\item{category}{Optional character vector of resource categories.}
 
-\item{default_only}{Return only resources used by the default SpaMTP
+\item{defaultOnly}{Return only resources used by the default SpaMTP
 annotation and pathway pipelines.}
 }
 \value{
-A data frame describing available resources.
+An \link[S4Vectors:DataFrame]{S4Vectors::DataFrame} describing available resources, including
+a \code{description} column summarising each table's role in \code{SpaMTP}.
 }
 \description{
 List SpaMTPdb resources
 }
 \examples{
-spaMTPdbResources(default_only = TRUE)
+spaMTPdbResources(defaultOnly = TRUE)
 }

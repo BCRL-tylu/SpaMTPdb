@@ -1,16 +1,89 @@
+SpaMTPdb Copyrights and Upstream Database Licences
+===================================================
+
+Package source code
+-------------------
+
+The MIT licence in LICENSE applies only to the SpaMTPdb R package source code,
+build scripts, and the small interaction correction maps in
+inst/extdata/*_interactions_v1.rds. SpaMTPdb's MIT code licence does not
+relicense any upstream biological database or externally hosted data snapshot.
+
+Pathway interaction correction maps
+-----------------------------------
+
 inst/extdata/*_interactions_v1.rds are correction maps generated for SpaMTPdb.
-They contain row indices and interaction labels, not pathway graphs. They
-apply only to collections whose SHA-256 fingerprint matches. Source graphs
-retain their database-specific terms, including KEGG, Reactome, WikiPathways
-and SMPDB; SpaMTPdb's MIT code licence does not relicense those databases.
-The accompanying inst/manifest/pathway_interactions_provenance.csv identifies
-the source URLs and checksums. See help("spaMTPdbResource") and the
-source-repository recipe data-raw/rebuild_pathway_interactions.R.
+They contain row indices and interaction labels, not pathway graphs, and apply
+only to collections whose SHA-256 fingerprint matches the immutable RaMP 3.0.7
+snapshot. The accompanying inst/manifest/pathway_interactions_provenance.csv
+identifies the archived graphite source URLs and MD5 checksums. See
+help("spaMTPdbResource") and inst/scripts/rebuild_pathway_interactions.R.
 
-AI-assisted development
+Upstream database licences and terms of use
+-------------------------------------------
 
-OpenAI Codex assisted with pathway-interaction correction transfer, regression
-tests and Bioconductor review updates. Git history records the scope of the
-changes. Maintainers remain responsible for reviewing the contribution, its
-reliability and its maintenance. AI tools are not listed as package authors.
+External resource snapshots hosted on Zenodo (record 22045311 for RaMP 3.0.7)
+and archived HGNC releases remain subject to the terms of their originating
+data providers. Repository-level metadata on Zenodo does not override or waive
+upstream provider restrictions. Users must comply with the applicable terms for
+each database they use:
 
+- NCATS RaMP-DB (v3.0.7)
+  Resources: chem_props, source_df, analyte, analytehaspathway, pathway,
+  ramp_db_metadata, smiles_features.
+  Upstream: https://github.com/ncats/RaMP-DB
+  Terms: RaMP-DB software and schema are MIT-licensed; aggregated records
+  retain the licences and terms of their originating source databases (HMDB,
+  KEGG, ChEBI, LIPID MAPS, Reactome, WikiPathways, RefMet, and PFOCR).
+
+- Human Metabolome Database (HMDB v5.0) and SMPDB
+  Resources: ramp_hmdb, hmdb_db, and HMDB-sourced entries in RaMP tables.
+  Upstream: https://hmdb.ca/ and https://smpdb.ca/
+  Terms: Offered by The Metabolomics Innovation Centre (TMIC) for academic and
+  non-commercial research use; commercial use or redistribution requires a
+  separate licence from TMIC (https://hmdb.ca/about). These tables are NOT
+  relicensed under CC BY 4.0.
+
+- Kyoto Encyclopedia of Genes and Genomes (KEGG)
+  Resources: ramp_kegg and KEGG-sourced entries in RaMP tables.
+  Upstream: https://www.genome.jp/kegg/
+  Terms: Copyright Kanehisa Laboratories. KEGG restricts redistribution and
+  requires a commercial licence for non-academic use
+  (https://www.kegg.jp/kegg/legal.html). These tables are NOT relicensed under
+  CC BY 4.0.
+
+- ChEBI (Release 236)
+  Resources: chebi_db and ChEBI-sourced entries in RaMP tables.
+  Upstream: https://www.ebi.ac.uk/chebi/
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+- LIPID MAPS (Release 2024-08-19)
+  Resources: lipidmaps_db and LIPID MAPS-sourced entries in RaMP tables.
+  Upstream: https://www.lipidmaps.org/
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+- GNPS
+  Resources: gnps_db.
+  Upstream: https://gnps.ucsd.edu/
+  Licence: Creative Commons Zero v1.0 Universal (CC0 1.0) public domain.
+
+- Reactome
+  Resources: ramp_reactome and Reactome-sourced entries in RaMP tables.
+  Upstream: https://reactome.org/
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0;
+  https://reactome.org/license).
+
+- WikiPathways
+  Resources: ramp_wikipathway and WikiPathways-sourced entries in RaMP tables.
+  Upstream: https://www.wikipathways.org/
+  Licence: Creative Commons Zero v1.0 Universal (CC0 1.0) public domain.
+
+- HGNC (quarterly archive 2026-07-07)
+  Resource: hgnc_gene_reference via spaMTPdbGeneReference().
+  Upstream: https://www.genenames.org/download/archive/
+  Licence: Public domain / CC0 (https://www.genenames.org/about/).
+
+- FMP10 curated metabolite table
+  Resource: filtered_fmp10.
+  Upstream: https://github.com/GenomicsMachineLearning/SpaMTP
+  Licence: MIT (curated by the SpaMTP authors for legacy MALDI workflows).

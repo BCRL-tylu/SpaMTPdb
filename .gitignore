@@ -13,6 +13,9 @@ data-raw/staging/
 
 .local/
 *.BiocCheck/
+*.lock
+tests/testthat/_problems/
+tests/testthat/_snaps/
 Rplots.pdf
 .idea/
 .vscode/

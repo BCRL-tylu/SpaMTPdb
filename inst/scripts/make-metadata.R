@@ -14,11 +14,25 @@
 args <- commandArgs(trailingOnly = TRUE)
 validate_only <- "--validate-only" %in% args
 
-script_arg <- grep("^--file=", commandArgs(), value = TRUE)[1L]
-script_path <- sub("^--file=", "", script_arg)
+script_arg <- grep(
+    "^--file=", commandArgs(trailingOnly = FALSE), value = TRUE
+)[1L]
+script_path <- if (!is.na(script_arg) && nzchar(script_arg)) {
+    sub("^--file=", "", script_arg)
+} else {
+    file.path("inst", "scripts", "make-metadata.R")
+}
+script_dir <- dirname(normalizePath(script_path, mustWork = FALSE))
 package_root <- normalizePath(
-    file.path(dirname(script_path), "..", ".."), mustWork = TRUE
+    file.path(script_dir, "..", ".."), mustWork = FALSE
 )
+if (!file.exists(file.path(package_root, "DESCRIPTION")) ||
+    !dir.exists(file.path(package_root, "inst", "manifest"))) {
+    stop(
+        "Run maintainer scripts from a SpaMTPdb source checkout.",
+        call. = FALSE
+    )
+}
 
 bioc_version <- "3.24"
 
@@ -55,41 +69,41 @@ annotations <- list(
         tags = "SpaMTPdb:RaMP:Provenance"
     ),
     ramp_hmdb = list(
-        description = "HMDB pathway topology harmonised to RaMP 3.0.7 compound identifiers.",
+        description = "HMDB pathway topology harmonised to RaMP 3.0.7 compound identifiers (subject to HMDB/SMPDB non-commercial terms; see inst/COPYRIGHTS).",
         tags = "SpaMTPdb:RaMP:HMDB:Pathways"
     ),
     ramp_kegg = list(
-        description = "KEGG pathway topology harmonised to RaMP 3.0.7 compound identifiers.",
+        description = "KEGG pathway topology harmonised to RaMP 3.0.7 compound identifiers (subject to KEGG redistribution and licence terms; see inst/COPYRIGHTS).",
         tags = "SpaMTPdb:RaMP:KEGG:Pathways"
     ),
     ramp_reactome = list(
-        description = "Reactome pathway topology harmonised to RaMP 3.0.7 compound identifiers.",
+        description = "Reactome pathway topology harmonised to RaMP 3.0.7 compound identifiers (CC BY 4.0; see inst/COPYRIGHTS).",
         tags = "SpaMTPdb:RaMP:Reactome:Pathways"
     ),
     ramp_wikipathway = list(
-        description = "WikiPathways topology harmonised to RaMP 3.0.7 compound identifiers.",
+        description = "WikiPathways topology harmonised to RaMP 3.0.7 compound identifiers (CC0; see inst/COPYRIGHTS).",
         tags = "SpaMTPdb:RaMP:WikiPathways:Pathways"
     ),
     hmdb_db = list(
-        description = "Legacy SpaMTP cleaned HMDB metabolite reference table.",
+        description = "Legacy SpaMTP cleaned HMDB metabolite reference table (subject to HMDB non-commercial terms; see inst/COPYRIGHTS).",
         source_type = "CSV", source_url = "https://hmdb.ca/",
         source_version = "5.0", data_provider = "HMDB and SpaMTP",
         tags = "SpaMTPdb:HMDB:Legacy"
     ),
     chebi_db = list(
-        description = "Legacy SpaMTP cleaned ChEBI metabolite reference table.",
+        description = "Legacy SpaMTP cleaned ChEBI metabolite reference table (CC BY 4.0; see inst/COPYRIGHTS).",
         source_type = "CSV", source_url = "https://www.ebi.ac.uk/chebi/",
         source_version = "236", data_provider = "ChEBI and SpaMTP",
         tags = "SpaMTPdb:ChEBI:Legacy"
     ),
     lipidmaps_db = list(
-        description = "Legacy SpaMTP cleaned LIPID MAPS metabolite reference table.",
+        description = "Legacy SpaMTP cleaned LIPID MAPS metabolite reference table (CC BY 4.0; see inst/COPYRIGHTS).",
         source_type = "CSV", source_url = "https://www.lipidmaps.org/",
         source_version = "2024-08-19", data_provider = "LIPID MAPS and SpaMTP",
         tags = "SpaMTPdb:LIPIDMAPS:Legacy"
     ),
     gnps_db = list(
-        description = "Legacy SpaMTP cleaned GNPS metabolite reference table.",
+        description = "Legacy SpaMTP cleaned GNPS metabolite reference table (CC0; see inst/COPYRIGHTS).",
         source_type = "CSV", source_url = "https://gnps.ucsd.edu/",
         source_version = "SpaMTP snapshot", data_provider = "GNPS and SpaMTP",
         tags = "SpaMTPdb:GNPS:Legacy"

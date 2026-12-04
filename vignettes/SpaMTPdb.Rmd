@@ -17,70 +17,72 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 # Introduction
 
-`SpaMTPdb` provides the annotation references used by SpaMTP: RaMP chemical
-properties, identifiers, pathway membership and topology, precomputed SMILES
-features, and a separately versioned human HGNC gene reference. Keeping these
-resources outside the analysis package lets an analysis download only what it
-needs and record the exact reference versions used. Experimental datasets
-are supplied by SpaMTPData.
+`SpaMTPdb` provides versioned annotation references for `SpaMTP`: pruned RaMP
+chemical properties, identifiers, pathway membership and topology, precomputed
+SMILES features, and a separately versioned human HGNC gene reference. Keeping
+these resources outside the analysis package lets each workflow download only
+the tables it needs and record the exact reference versions used. Companion
+experimental datasets are supplied separately by `SpaMTPData`.
 
-Each resource is an independent serialised object, so an analysis downloads
-only the components it needs. Resource versions are immutable: future RaMP
-releases are added as new versions rather than replacing the RaMP 3.0.7
-snapshot.
+Each resource is stored as an independent serialised object. Resource versions
+are immutable: future RaMP releases are added as new versions rather than
+replacing the RaMP `3.0.7` snapshot.
 
 Install `SpaMTPdb` from Bioconductor using `BiocManager`:
 
-```{r install, eval=FALSE}
+```{r install, eval = FALSE}
 if (!requireNamespace("BiocManager", quietly = TRUE)) {
     install.packages("BiocManager")
 }
 BiocManager::install("SpaMTPdb")
 ```
 
-The evaluated examples in this vignette use packaged metadata and a labelled
-local fixture; they do not require resource downloads.
+List the registered resources for the `3.0.7` snapshot, including the
+`description` column summarising each resource's role:
 
 ```{r setup}
 library(SpaMTPdb)
-resources <- spaMTPdbResources(version = "latest")
-resources[c("resource", "version", "category", "default")]
+resources <- spaMTPdbResources(version = "3.0.7")
+resources[, c("resource", "version", "category", "default", "description")]
 ```
 
-# Where the resources are stored
+Resources in category `"legacy"` (`default = FALSE`) are retained solely to
+reproduce published SpaMTP 1.x analyses and FMP10 MALDI matrix-derivatisation
+workflows; new workflows should use the default RaMP `3.0.7` resources.
 
-The processed resource files are published on Zenodo and described by metadata
-for [AnnotationHub](https://bioconductor.org/packages/AnnotationHub/). The
-manifest records, for every resource, the download location together with the
-size and MD5 checksum used to verify a retrieved file.
+# Resolution order, verification, and caching
 
-The same Zenodo version family can also host native experimental RDS used by
-SpaMTPData. Publication is coordinated through SpaMTPdb's maintainer recipes,
-but the experimental resources stay in SpaMTPData's registry and ExperimentHub
-metadata. Sharing the physical host does not merge the two packages or put
-experiments into the annotation database bundle. The original RaMP 3.0.7
-snapshot keeps its fixed URL; later collection versions have their own URLs.
+The processed resource files are hosted on Zenodo and described by
+[AnnotationHub](https://bioconductor.org/packages/AnnotationHub/) metadata.
+The package manifest records each file's download location, byte size, and MD5
+checksum:
 
 ```{r resource-locations}
-resources[c("resource", "file_name", "bytes", "md5")]
+resources[, c("resource", "file_name", "bytes", "md5")]
 ```
 
-`spaMTPdbResource()` resolves a resource in four steps, taking the first that
-succeeds:
+`spaMTPdbResource()` resolves a resource in four steps:
 
-1. a staged local directory, for development and reproducible database builds;
-2. an existing download cache that passes its size and checksum checks;
-3. the matching AnnotationHub record;
-4. the immutable Zenodo source URL recorded in the manifest.
+1. a staged local directory (`localDir`, `options(SpaMTPdb.resource_dir = ...)`,
+   or `SPAMTPDB_RESOURCE_DIR`);
+2. a `BiocFileCache` download cache (`cacheDir`,
+   `options(SpaMTPdb.cache_dir = ...)`, or `SPAMTPDB_CACHE_DIR`);
+3. the matching `AnnotationHub` record;
+4. the immutable Zenodo source URL recorded in the manifest (when
+   `fallbackUrl = TRUE`).
 
-The final step means the package remains usable before the Hub records are
-published, and every file retrieved that way is checked against its recorded
-size and MD5 checksum before use.
+Local files (by default, when `verify = TRUE`), `BiocFileCache` entries, and
+Zenodo fallback downloads are verified against their recorded byte sizes and
+MD5 checksums before loading, whereas `AnnotationHub`-served R objects rely on
+`AnnotationHub`'s own cache management and are checked for expected R class on
+load. Upstream database snapshots retain their originating provider licences and
+terms (including HMDB/SMPDB non-commercial terms and KEGG redistribution
+restrictions; see `inst/COPYRIGHTS`).
 
 # Inspecting resources without downloading
 
-Passing `metadata = TRUE` returns the registry row and never touches the
-network:
+Passing `metadata = TRUE` returns the single-row `DataFrame` registry entry
+without touching the network:
 
 ```{r inspect-chemical-resource}
 chem_props_metadata <- spaMTPdbResource(
@@ -88,13 +90,12 @@ chem_props_metadata <- spaMTPdbResource(
     version = "3.0.7",
     metadata = TRUE
 )
-chem_props_metadata[c("resource", "version", "rows", "columns", "bytes")]
+chem_props_metadata[, c("resource", "version", "rows", "columns", "bytes")]
 ```
 
-The pruned RaMP chemical table and the derived structure features remain
-separate. SpaMTP's annotation engine loads and joins the second table by
-the chemical table's `iso_smiles` to the structure table's `smiles` column
-when structure-aware ionisation scoring is requested:
+The pruned RaMP chemical table and the derived SMILES structure features remain
+separate. `SpaMTP` joins them by `iso_smiles` to `smiles` when structure-aware
+ionisation scoring is requested:
 
 ```{r inspect-structure-resource}
 smiles_features_metadata <- spaMTPdbResource(
@@ -102,104 +103,207 @@ smiles_features_metadata <- spaMTPdbResource(
     version = "3.0.7",
     metadata = TRUE
 )
-smiles_features_metadata[c("resource", "version", "rows", "columns")]
+smiles_features_metadata[, c("resource", "version", "rows", "columns")]
 ```
 
-# Retrieving a resource
+# Retrieving a real resource
 
-Omit `metadata = TRUE` to retrieve and cache the R object. The evaluated
-example uses an explicitly synthetic local fixture, so package checks need
-no network connection. `verify = FALSE` is appropriate only for this deliberate
-fixture; it must not be used to call modified data an official RaMP snapshot.
+Omit `metadata = TRUE` to download, verify, cache in `BiocFileCache`, and load
+a resource. Here we load the compact `ramp_db_metadata` provenance object
+(1.3 KB) for RaMP `3.0.7`:
 
 ```{r retrieve-metadata-resource}
-ramp_db_metadata <- local({
-    directory <- tempfile("spamtpdb-demo-")
-    dir.create(directory)
-    on.exit(unlink(directory, recursive = TRUE))
-    saveRDS(
-        list(synthetic = TRUE, label = "tutorial fixture"),
-        file.path(directory, "ramp_db_metadata.rds")
-    )
-    spaMTPdbResource(
-        "ramp_db_metadata",
-        local_dir = directory,
-        offline = TRUE,
-        verify = FALSE
-    )
-})
-str(ramp_db_metadata, max.level = 1)
+ramp_meta <- spaMTPdbResource("ramp_db_metadata", version = "3.0.7")
+names(ramp_meta)
+ramp_meta$ramp_version
+ramp_meta$source_versions
+ramp_meta$snapshot_counts
 ```
 
-Larger resources are retrieved the same way. The chemical property table backs
-the indexed MS1 annotation engine:
+Larger tables are retrieved the same way and cached automatically in
+`BiocFileCache` so subsequent calls read directly from disk:
 
-```r
+```{r retrieve-chem-props, eval = FALSE}
 chem_props <- spaMTPdbResource("chem_props", version = "3.0.7")
 ```
 
-Downloads are cached, so repeated calls in an analysis resolve from disk. Use
-`cache_dir` to override the default user cache returned by
-`tools::R_user_dir()`.
+# Using AnnotationHub directly
 
-# Retrieving a coherent bundle
+Once records are ingested into `AnnotationHub`, you can pass an existing
+`AnnotationHub` handle to `spaMTPdbResource()` or query the Hub directly:
 
-`spaMTPdbBundle()` returns several resources from one database version, which
-keeps identifiers consistent across an analysis:
+```{r annotationhub-pattern, eval = FALSE}
+library(AnnotationHub)
+ah <- AnnotationHub()
+hits <- query(ah, "SpaMTPdb")
+hits
+
+chem_props <- spaMTPdbResource(
+    "chem_props",
+    version = "3.0.7",
+    hub = ah,
+    fallbackUrl = FALSE
+)
+```
+
+# Choosing resources and retrieving a coherent bundle
+
+`spaMTPdbBundle()` loads multiple resources from a single database version so
+identifiers remain consistent across an analysis. Because loading all four
+pathway topology collections together requires roughly 1.4 GB in memory,
+request only the specific `resources` your workflow needs:
+
+```{r task-resource-guide, echo = FALSE}
+knitr::kable(data.frame(
+    `SpaMTP task` = c(
+        "Annotation", "Pathway enrichment",
+        "Pathway networks", "Gene mapping"
+    ),
+    `Required SpaMTPdb resources` = c(
+        "chem_props, plus smiles_features for structure-aware scoring",
+        "chem_props, source_df, analyte, analytehaspathway, pathway",
+        paste(
+            "Enrichment set above + one or more of ramp_kegg,",
+            "ramp_reactome, ramp_wikipathway, ramp_hmdb"
+        ),
+        "source_df + spaMTPdbGeneReference()"
+    ),
+    check.names = FALSE
+))
+```
 
 ```{r bundle-metadata}
+enrichment_resources <- c(
+    "chem_props", "source_df", "analyte", "analytehaspathway", "pathway"
+)
 bundle <- spaMTPdbBundle(
-    resources = c("chem_props", "pathway"),
+    resources = enrichment_resources,
     version = "3.0.7",
     metadata = TRUE
 )
-vapply(bundle, function(row) row$title, character(1))
+bundle_table <- do.call(rbind, bundle)
+bundle_table[, c("resource", "version", "bytes", "description")]
 ```
 
-# Working from a staged directory
+# Caches, disk usage, and offline HPC use
 
-Package developers and reproducible database builds can stage the resources
-locally and bypass both the Hub and Zenodo entirely:
+## Cache locations and typical disk usage
 
-```r
+`SpaMTPdb` and its companion packages store downloaded data in user cache
+directories that can be relocated via options or environment variables:
+
+* **`SpaMTPdb` download cache (`BiocFileCache`):** defaults to
+  `tools::R_user_dir("SpaMTPdb", "cache")`, overridden by `cacheDir`,
+  `options(SpaMTPdb.cache_dir = ...)`, or `SPAMTPDB_CACHE_DIR`. Disk usage is
+  ~26 MB for the 10 default RaMP `3.0.7` resources, ~31 MB with
+  `smiles_features`, ~48 MB including the HGNC gene archive (~16.9 MB), or
+  ~52 MB for all RaMP + legacy `.rds` tables (~69 MB total with HGNC).
+* **`AnnotationHub` metadata cache:** defaults to
+  `AnnotationHub::getAnnotationHubOption("CACHE")` (`ANNOTATION_HUB_CACHE`),
+  using ~134 MB for the local Hub SQLite metadata index initialized on first
+  Hub contact.
+* **Staged local directories (optional):** `localDir`,
+  `options(SpaMTPdb.resource_dir = ...)`, or `SPAMTPDB_RESOURCE_DIR` (and
+  `options(SpaMTPdb.gene_reference_dir = ...)` / `SPAMTPDB_GENE_REFERENCE_DIR`
+  for HGNC). Empty strings (`""`) are treated as unset; non-existent configured
+  paths fail immediately with an actionable error.
+* **Companion package caches:** `tools::R_user_dir("SpaMTP", "cache")` (~8 MB
+  when `SpaMTP` caches upgraded SMILES features) and
+  `tools::R_user_dir("SpaMTPData", "cache")` / `ExperimentHub` for experimental
+  example datasets.
+
+## HPC login-node prefetch and offline compute jobs
+
+On HPC clusters where compute nodes have no outbound internet access, run
+`prefetchSpaMTPdb()` once on a login node to populate a project or group-shared
+`BiocFileCache` directory (including `smiles_features` and the HGNC gene
+reference, without deserialising large objects into memory), then run compute
+jobs with `offline = TRUE`:
+
+```{r hpc-prefetch, eval = FALSE}
+## 1. On an internet-connected HPC login node:
+Sys.setenv(SPAMTPDB_CACHE_DIR = "/scratch/project/spamtpdb-cache")
+manifest_cached <- prefetchSpaMTPdb(
+    version = "3.0.7",
+    includeSmiles = TRUE,
+    includeGeneReference = TRUE,
+    geneReferenceVersion = "2026.7.7"
+)
+
+## 2. Inside batch scripts on offline compute nodes:
+Sys.setenv(SPAMTPDB_CACHE_DIR = "/scratch/project/spamtpdb-cache")
+core <- spaMTPdbBundle(
+    resources = c(
+        "chem_props", "source_df", "analyte",
+        "analytehaspathway", "pathway"
+    ),
+    version = "3.0.7",
+    offline = TRUE
+)
+smiles <- spaMTPdbResource(
+    "smiles_features", version = "3.0.7", offline = TRUE
+)
+genes <- spaMTPdbGeneReference(version = "2026.7.7", offline = TRUE)
+```
+
+Alternatively, point `options(SpaMTPdb.resource_dir = ...)` or
+`SPAMTPDB_RESOURCE_DIR` at a directory of staged `.rds` files:
+
+```{r staged-directory, eval = FALSE}
 options(SpaMTPdb.resource_dir = "/path/to/SpaMTPdb-resources/3.0.7")
-core <- spaMTPdbBundle()
+core <- spaMTPdbBundle(
+    resources = c(
+        "chem_props", "source_df", "analyte",
+        "analytehaspathway", "pathway"
+    ),
+    version = "3.0.7",
+    offline = TRUE
+)
 ```
 
-Local files are verified against the registry by default. Setting
-`offline = TRUE` uses local files or a verified cache, and errors when neither
-is available rather than attempting a network connection.
+## Inspecting and cleaning caches
+
+Inspect or prune `SpaMTPdb`'s `BiocFileCache` using `BiocFileCache` helpers, or
+remove the cache directory completely to reclaim disk space:
+
+```{r clean-cache, eval = FALSE}
+cache_path <- tools::R_user_dir("SpaMTPdb", "cache")
+bfc <- BiocFileCache::BiocFileCache(cache_path, ask = FALSE)
+BiocFileCache::bfcinfo(bfc)
+BiocFileCache::cleanbfc(bfc, ask = FALSE)
+
+## Or delete the SpaMTPdb and AnnotationHub caches outright:
+unlink(cache_path, recursive = TRUE)
+unlink(AnnotationHub::getAnnotationHubOption("CACHE"), recursive = TRUE)
+```
 
 # Human gene identifiers
 
-`spaMTPdbGeneReference()` retrieves a fixed HGNC quarterly archive containing
-approved symbols, aliases and stable identifiers. Its version is independent
-of the RaMP snapshot. Inspect its provenance without downloading the TSV:
+`spaMTPdbGeneReference()` retrieves a fixed HGNC quarterly archive as an
+`S4Vectors::DataFrame`, with provenance stored in
+`metadata(genes)$spamtp_gene_reference`. Its version is independent of the RaMP
+snapshot:
 
 ```{r gene-reference-metadata}
 gene_reference <- spaMTPdbGeneReference(version = "2026.7.7", metadata = TRUE)
-gene_reference[c("resource", "version", "organism", "bytes", "md5")]
+gene_reference[, c("resource", "version", "organism", "bytes", "md5")]
 ```
 
-Retrieve the table with
-`spaMTPdbGeneReference(version = "2026.7.7")`. It checks the archived file's
-size and checksum before parsing and supports verified local files and
-offline cache reuse. This is a human reference; it does not map genes between
-species.
+This fixed HGNC archive supplies date-pinned `prev_symbol`, `alias_symbol`, and
+HGNC status records for harmonising historical RaMP gene symbols in `SpaMTP`.
+For general Bioconductor gene annotation (such as GO terms, genomic
+coordinates, `AnnotationDbi` mappings, or non-human species), use
+`org.Hs.eg.db` or an organism-specific `OrgDb` from `AnnotationHub`.
 
-# The three-package workflow
+Retrieve the table with `spaMTPdbGeneReference(version = "2026.7.7")`. The
+archived TSV is verified against its recorded size and MD5 checksum before
+parsing and cached in `BiocFileCache` for offline reuse.
 
-`SpaMTPdb` supplies versioned annotation tables, `SpaMTPData` supplies experiment
-resources and a small `spaMTPExampleData()` SpatialExperiment, and `SpaMTP`
-performs analysis using native Bioconductor containers. These data packages do
-not import the software package or Seurat. The executable three-package example
-is in SpaMTP's `SpaMTP_Companion_Workflow` vignette.
+# Recording the versions used
 
-# Recording the version used
-
-`spaMTPdbVersion()` reports the available RaMP snapshots, newest first. Pin
-the `version` passed to each retrieval function and keep its metadata row
-alongside the analysis. The HGNC version is recorded separately:
+`spaMTPdbVersion()` reports available RaMP snapshots, newest first. Pin the
+`version` argument in every retrieval call and record both the RaMP and HGNC
+versions alongside your analysis:
 
 ```{r versions}
 spaMTPdbVersion()

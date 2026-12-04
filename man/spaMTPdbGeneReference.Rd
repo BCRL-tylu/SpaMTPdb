@@ -6,10 +6,10 @@
 \usage{
 spaMTPdbGeneReference(
   version = "latest",
-  local_dir = NULL,
+  localDir = NULL,
   metadata = FALSE,
   offline = FALSE,
-  cache_dir = NULL,
+  cacheDir = NULL,
   timeout = 1800,
   retries = 3L
 )
@@ -18,15 +18,17 @@ spaMTPdbGeneReference(
 \item{version}{HGNC archive version or \code{"latest"}, resolved only against the
 gene reference registry, independently of \code{\link[=spaMTPdbVersion]{spaMTPdbVersion()}}.}
 
-\item{local_dir}{Directory containing the archived TSV, optionally under a
+\item{localDir}{Directory containing the archived TSV, optionally under a
 version subdirectory. Defaults to \code{SpaMTPdb.gene_reference_dir} or the
 \code{SPAMTPDB_GENE_REFERENCE_DIR} environment variable.}
 
-\item{metadata}{Return the version registry row without reading/downloading.}
+\item{metadata}{Return the version registry row as an \link[S4Vectors:DataFrame]{S4Vectors::DataFrame}
+without reading or downloading.}
 
 \item{offline}{Use local files or a verified cache only.}
 
-\item{cache_dir}{Download cache root; see \code{\link[=spaMTPdbResource]{spaMTPdbResource()}}.}
+\item{cacheDir}{Download cache root managed by \code{BiocFileCache}; see
+\code{\link[=spaMTPdbResource]{spaMTPdbResource()}}.}
 
 \item{timeout}{One finite numeric timeout in seconds, at least 1.}
 
@@ -34,21 +36,33 @@ version subdirectory. Defaults to \code{SpaMTPdb.gene_reference_dir} or the
 no greater than \code{.Machine$integer.max}.}
 }
 \value{
-A data frame with an attribute \code{spamtp_gene_reference} recording the
-HGNC version, organism, source URL and checksum; or a metadata row.
+An \link[S4Vectors:DataFrame]{S4Vectors::DataFrame} with provenance stored in
+\code{S4Vectors::metadata(x)$spamtp_gene_reference} (recording the HGNC
+version, organism, source URL, and MD5 checksum), or a single-row
+\link[S4Vectors:DataFrame]{S4Vectors::DataFrame} when \code{metadata = TRUE}.
 }
 \description{
 Retrieves a fixed HGNC quarterly archive, independently of the RaMP resource
 version. The archive contains approved symbols, previous and alias symbols,
-HGNC, Entrez, Ensembl and UniProt identifiers. It is an annotation resource;
-experiment data continue to be supplied by SpaMTPData.
+and HGNC, Entrez, Ensembl, and UniProt identifiers.
 }
 \details{
-Files are resolved from a local directory, verified cache, then the official
-HGNC archive URL. Size and MD5 are checked before parsing. No live symbol
-queries or changing HGNC "current" downloads are used. The large reference
-file is not included in the installed package. This reference covers human
-genes and does not implement orthology mapping.
+Files are resolved from a local directory, a verified \code{BiocFileCache}
+cache, then the official HGNC archive URL.
+Size and MD5 are checked before parsing. No live symbol queries or changing
+HGNC "current" downloads are used. The large reference file is not included
+in the installed package. This reference covers human genes and does not
+implement orthology mapping.
+
+\code{spaMTPdbGeneReference()} complements rather than replaces
+\code{org.Hs.eg.db} and \code{OrgDb} objects from \code{AnnotationHub}. SpaMTP uses a
+fixed quarterly HGNC archive specifically to provide reproducible,
+date-pinned \code{prev_symbol}, \code{alias_symbol}, and HGNC approval-status
+provenance when harmonising historical RaMP gene symbols. For general
+Bioconductor gene annotation (such as GO terms, genomic coordinates,
+\code{AnnotationDbi::mapIds()}/\code{select()} workflows, or non-human organisms),
+prefer \code{org.Hs.eg.db} or an organism-specific \code{OrgDb} from
+\code{AnnotationHub}.
 }
 \examples{
 spaMTPdbGeneReference(metadata = TRUE)

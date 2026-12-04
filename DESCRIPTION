@@ -1,14 +1,16 @@
 Package: SpaMTPdb
 Type: Package
 Title: Versioned Annotation Resources for SpaMTP
-Version: 0.99.6
-Date: 2026-10-27
+Version: 0.99.7
+Date: 2026-11-24
 Authors@R: c(
     person("Tianyao", "Lu",
            email = "lu.t@wehi.edu.au",
            role = c("aut", "cre"),
            comment = c(ORCID = "0009-0004-3013-8999")),
-    person("Andrew", "Causer", role = "aut"),
+    person("Andrew", "Causer",
+           role = "aut",
+           comment = c(ORCID = "0009-0001-7341-8366")),
     person("Quan", "Nguyen", role = "aut")
     )
 Description: Provides lightweight, version-aware access to the annotation
@@ -19,26 +21,32 @@ Description: Provides lightweight, version-aware access to the annotation
     fixed HGNC archives. The full RaMP resource files are hosted on Zenodo and
     described by AnnotationHub metadata rather than bundled in the package.
     Downloaded and local resource files are verified against recorded sizes and
-    checksums. Verified downloads are cached for reuse, including offline
-    analyses.
+    checksums, and verified downloads are stored in BiocFileCache for reuse,
+    including offline analyses. Upstream database snapshots retain their
+    original provider terms as documented in inst/COPYRIGHTS.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends:
     R (>= 4.6.0)
 Imports:
     AnnotationHub,
-    S4Vectors,
+    BiocFileCache,
     digest,
+    filelock,
+    methods,
+    S4Vectors,
     utils
 Suggests:
     AnnotationHubData,
     BiocStyle,
+    DBI,
     httr2,
     jsonlite,
     knitr,
     rmarkdown,
+    RSQLite,
     testthat (>= 3.0.0)
-biocViews: AnnotationData, AnnotationHub
+biocViews: AnnotationData, AnnotationHub, FunctionalAnnotation
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3

@@ -4,13 +4,15 @@
   "base_version": "3.0.7",
   "title": "SpaMTP shared resources: annotation databases and native spatial experiment datasets",
   "license": "cc-by-4.0",
+  "license_note": "Repository-level metadata does not relicense upstream databases; HMDB/SMPDB non-commercial terms and KEGG redistribution terms apply as documented in inst/COPYRIGHTS.",
   "creators": [
     {
       "name": "Causer, Andrew",
       "orcid": "0009-0001-7341-8366"
     },
     {
-      "name": "Lu, Tianyao"
+      "name": "Lu, Tianyao",
+      "orcid": "0009-0004-3013-8999"
     },
     {
       "name": "Nguyen, Quan"

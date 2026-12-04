@@ -11,7 +11,7 @@ identifier, pathway, pathway-network, and precomputed SMILES ionisation
 resources, plus a separately versioned human HGNC gene reference. RaMP
 resources are retrieved through AnnotationHub with a verified Zenodo
 fallback; the gene reference uses a fixed HGNC archive. Local files and
-verified cached downloads support offline use.
+verified BiocFileCache entries support offline use.
 }
 \seealso{
 Useful links:
@@ -27,7 +27,7 @@ Useful links:
 Authors:
 \itemize{
   \item Tianyao Lu \email{lu.t@wehi.edu.au} (\href{https://orcid.org/0009-0004-3013-8999}{ORCID})
-  \item Andrew Causer
+  \item Andrew Causer (\href{https://orcid.org/0009-0001-7341-8366}{ORCID})
   \item Quan Nguyen
 }
 

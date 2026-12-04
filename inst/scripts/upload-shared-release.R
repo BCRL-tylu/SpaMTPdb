@@ -3,6 +3,24 @@
 # Default: local validation only. Never publishes, edits published files or deletes files.
 # Usage: upload-shared-release.R STAGING [--create-version | --draft-id ID] [--upload]
 args <- commandArgs(trailingOnly = TRUE)
+script_arg <- grep(
+    "^--file=", commandArgs(trailingOnly = FALSE), value = TRUE
+)[1L]
+script_path <- if (!is.na(script_arg) && nzchar(script_arg)) {
+    sub("^--file=", "", script_arg)
+} else {
+    file.path("inst", "scripts", "upload-shared-release.R")
+}
+script_dir <- dirname(normalizePath(script_path, mustWork = FALSE))
+root <- normalizePath(file.path(script_dir, "..", ".."), mustWork = FALSE)
+if (!file.exists(file.path(root, "DESCRIPTION")) ||
+    !dir.exists(file.path(root, "inst", "manifest")) ||
+    !file.exists(file.path(script_dir, "shared-release-utils.R"))) {
+    stop(
+        "Run maintainer scripts from a SpaMTPdb source checkout.",
+        call. = FALSE
+    )
+}
 usage <- paste("Usage: upload-shared-release.R STAGING",
     "[--create-version | --draft-id ID] [--upload]; default is an offline dry run.")
 if (!length(args)) stop(usage, call. = FALSE)
@@ -25,9 +43,7 @@ if (create && !is.null(draftId)) stop("Choose create-version or draft-id, not bo
 for (package in c("jsonlite", "httr2")) {
     if (!requireNamespace(package, quietly = TRUE)) stop("Install ", package, ".")
 }
-script <- normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(),
-    value = TRUE)[1L]), mustWork = TRUE)
-source(file.path(dirname(script), "shared-release-utils.R"))
+source(file.path(script_dir, "shared-release-utils.R"))
 planFile <- file.path(staging, "upload-plan.csv")
 plan <- releaseReadCsv(planFile)
 releaseCheckFiles(plan)

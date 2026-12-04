@@ -8,7 +8,8 @@ spaMTPdbBundle(resources = NULL, version = "latest", ...)
 }
 \arguments{
 \item{resources}{Character vector of resource names. By default, all core
-resources used by SpaMTP are returned.}
+and topology resources marked \code{default = TRUE} for the selected version
+are returned.}
 
 \item{version}{Resource version or \code{"latest"}.}
 
@@ -20,6 +21,34 @@ A named list of resources from one database version.
 \description{
 Retrieve a coherent set of SpaMTP annotation resources
 }
+\details{
+Loading the entire default bundle (including all four pathway
+topology collections) requires roughly 1.4 GB in memory. Analyses that
+only require a subset of tables should specify \code{resources} explicitly:
+
+\tabular{ll}{
+\strong{SpaMTP task} \tab \strong{Required SpaMTPdb resources} \cr
+Annotation (\code{annotateSM}) \tab
+\code{"chem_props"}, plus \code{"smiles_features"} for
+structure-aware ionisation scoring \cr
+Pathway enrichment \tab
+\code{c("chem_props", "source_df", "analyte",
+      "analytehaspathway", "pathway")} (plus
+\code{\link{spaMTPdbGeneReference}} for human genes) \cr
+Pathway networks \tab
+Enrichment bundle above plus one or more of
+\code{c("ramp_kegg", "ramp_reactome", "ramp_wikipathway",
+      "ramp_hmdb")} \cr
+Gene mapping \tab
+\code{"source_df"} plus \code{\link{spaMTPdbGeneReference}} \cr
+}
+}
 \examples{
-spaMTPdbBundle(resources = "chem_props", metadata = TRUE)
+spaMTPdbBundle(
+    resources = c(
+        "chem_props", "source_df", "analyte",
+        "analytehaspathway", "pathway"
+    ),
+    metadata = TRUE
+)
 }
