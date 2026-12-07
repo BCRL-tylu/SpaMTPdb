@@ -119,7 +119,9 @@ test_that("spaMTPdbBundle initializes AnnotationHub at most once and download pr
     sub_manifest <- manifest[
         manifest$resource %in% c("chem_props", "pathway"), , drop = FALSE
     ]
-    sub_manifest$location_prefix <- paste0("file://", normalizePath(path), "/")
+    sub_manifest$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
+    )
     sub_manifest$rdata_path <- c("chem_props.rds", "pathway.rds")
     sub_manifest$bytes <- c(file.info(f_chem)$size, file.info(f_path)$size)
     sub_manifest$md5 <- c(

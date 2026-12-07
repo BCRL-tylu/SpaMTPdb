@@ -555,7 +555,9 @@
 .spamtpdb_http_get <- function(url, dest, timeout_sec) {
     old_timeout <- .spamtpdb_set_timeout(timeout_sec)
     on.exit(options(timeout = old_timeout), add = TRUE)
-    status <- download.file(url, destfile = dest, mode = "wb", quiet = TRUE)
+    status <- download.file(
+        url, destfile = dest, method = "libcurl", mode = "wb", quiet = TRUE
+    )
     if (!identical(as.integer(status), 0L)) {
         stop("download.file exited with status ", status, call. = FALSE)
     }

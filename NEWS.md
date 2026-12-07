@@ -1,3 +1,10 @@
+# SpaMTPdb 0.99.8
+
+* Use `method = "libcurl"` in direct `download.file()` transfers and inherit
+  child-process environment variables via `Sys.setenv()` instead of Unix-only
+  `system2(..., env = ...)` arguments in `Rscript` unit tests so Windows
+  `R CMD check` passes cleanly alongside Linux, macOS, and WebAssembly.
+
 # SpaMTPdb 0.99.7
 
 * Standardised all exported function arguments to camelCase (`defaultOnly`,

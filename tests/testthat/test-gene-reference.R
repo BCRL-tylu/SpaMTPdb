@@ -57,7 +57,9 @@ test_that("gene references use BiocFileCache offline without live queries", {
     path <- tempfile("gene-reference-")
     f <- geneReferenceFixture(path)
     on.exit(unlink(path, recursive = TRUE), add = TRUE)
-    f$row$location_prefix <- paste0("file://", normalizePath(path), "/")
+    f$row$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
+    )
     f$row$rdata_path <- basename(f$file)
     local_mocked_bindings(.spamtpdb_gene_manifest = function() f$row)
     cache <- file.path(path, "cache")

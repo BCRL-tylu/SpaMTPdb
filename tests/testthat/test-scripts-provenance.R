@@ -263,14 +263,23 @@ test_that("precompute_smiles_features.R enforces >= 2.2.0 6-probe check and stri
         file.path(res_root, "3.0.8", "chem_props.rds")
     )
 
+    old_r_libs_user <- Sys.getenv("R_LIBS_USER", unset = NA_character_)
+    on.exit({
+        if (is.na(old_r_libs_user)) {
+            Sys.unsetenv("R_LIBS_USER")
+        } else {
+            Sys.setenv(R_LIBS_USER = old_r_libs_user)
+        }
+    }, add = TRUE)
+    Sys.setenv(R_LIBS_USER = paste(.libPaths(), collapse = .Platform$path.sep))
+
     run_script <- function(spamtp_dir) {
         log_file <- tempfile("smiles-cli-", tmpdir = tmp, fileext = ".log")
-        env_vars <- paste0("R_LIBS_USER=", shQuote(paste(.libPaths(), collapse = .Platform$path.sep)))
         status <- system2(
             file.path(R.home("bin"), "Rscript"),
             c(shQuote(script), shQuote(spamtp_dir), shQuote(res_root),
               "3.0.8", "1", "10"),
-            stdout = log_file, stderr = log_file, env = env_vars
+            stdout = log_file, stderr = log_file
         )
         list(status = status, output = readLines(log_file, warn = FALSE))
     }

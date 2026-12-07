@@ -136,7 +136,9 @@ test_that("BiocFileCache stores verified downloads and handles corruption", {
     row <- spaMTPdbResource("chem_props", metadata = TRUE)
     row$bytes <- file.info(filename)$size
     row$md5 <- unname(tools::md5sum(filename))
-    row$location_prefix <- paste0("file://", normalizePath(path), "/")
+    row$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
+    )
     row$rdata_path <- basename(filename)
     cache <- file.path(path, "cache")
     cached_path <- .spamtpdb_download(row, cache, retries = 1L)
@@ -536,7 +538,9 @@ test_that("unwritable caches give actionable errors without poisoning BiocFileCa
     row <- as.data.frame(spaMTPdbResource("chem_props", metadata = TRUE))
     row$bytes <- file.info(src)$size
     row$md5 <- unname(tools::md5sum(src))
-    row$location_prefix <- paste0("file://", normalizePath(root), "/")
+    row$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(root, winslash = "/")), "/"
+    )
     row$rdata_path <- "chem_props.rds"
 
     ## 1. Empty read-only cacheDir raises an actionable error naming the path.
@@ -616,7 +620,9 @@ test_that("prefetchSpaMTPdb caches defaults, smiles_features, and HGNC for offli
         manifest$resource %in% c("chem_props", "smiles_features"), ,
         drop = FALSE
     ]
-    sub_m$location_prefix <- paste0("file://", normalizePath(path), "/")
+    sub_m$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
+    )
     sub_m$rdata_path <- c("chem_props.rds", "smiles_features.rds")
     sub_m$bytes <- c(file.info(chem_file)$size, file.info(smiles_file)$size)
     sub_m$md5 <- c(
@@ -625,7 +631,9 @@ test_that("prefetchSpaMTPdb caches defaults, smiles_features, and HGNC for offli
 
     gene_m <- as.data.frame(spaMTPdbGeneReference(metadata = TRUE))
     gene_m$file_name <- "hgnc.tsv"
-    gene_m$location_prefix <- paste0("file://", normalizePath(path), "/")
+    gene_m$location_prefix <- paste0(
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
+    )
     gene_m$rdata_path <- "hgnc.tsv"
     gene_m$bytes <- file.info(gene_file)$size
     gene_m$md5 <- unname(tools::md5sum(gene_file))
@@ -730,7 +738,7 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
         "            tryCatch(writeBin(charToRaw(resp), con), error = function(e) NULL)",
         "        } else {",
         "            writeLines('1', started_file)",
-        "            Sys.sleep(3.2)",
+        "            Sys.sleep(3.5)",
         "            hdr_ok <- paste0('HTTP/1.1 200 OK\\r\\n',",
         "                             'Content-Type: application/octet-stream\\r\\n',",
         "                             'Content-Length: ', length(payload), '\\r\\n',",
@@ -752,7 +760,6 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
             shQuote(server_script), shQuote(file_a), shQuote(port_file),
             shQuote(stop_file), shQuote(started_file), shQuote(req_log)
         ),
-        env = paste0("TMPDIR=", shQuote(dirname(path))),
         wait = FALSE, stdout = FALSE, stderr = FALSE
     )
     on.exit({
@@ -770,14 +777,19 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
                 if (!is.null(s_wake)) close(s_wake)
             }
         }
-    }, add = TRUE)
+        Sys.sleep(0.2)
+    }, add = TRUE, after = FALSE)
 
     t_port <- proc.time()[["elapsed"]]
-    while (!file.exists(port_file) && (proc.time()[["elapsed"]] - t_port) < 10) {
+    while (!file.exists(port_file) && (proc.time()[["elapsed"]] - t_port) < 15) {
         Sys.sleep(0.05)
     }
     expect_true(file.exists(port_file))
-    port <- as.integer(readLines(port_file, n = 1L))
+    if (!file.exists(port_file)) {
+        fail("Background HTTP test server did not create server.port")
+        return(invisible(NULL))
+    }
+    port <- as.integer(readLines(port_file, n = 1L, warn = FALSE))
 
     manifest <- as.data.frame(spaMTPdbResources(version = "3.0.7"))
     sub_m <- manifest[
@@ -793,7 +805,7 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
     sub_m$md5[[row_a_idx]] <- unname(tools::md5sum(file_a))
 
     sub_m$location_prefix[[row_b_idx]] <- paste0(
-        "file://", normalizePath(path), "/"
+        "file:///", sub("^/+", "", normalizePath(path, winslash = "/")), "/"
     )
     sub_m$rdata_path[[row_b_idx]] <- "pathway.rds"
     sub_m$bytes[[row_b_idx]] <- file.info(file_b)$size
@@ -811,7 +823,7 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
 
     lib_paths <- .libPaths()
     cl <- parallel::makePSOCKcluster(3L)
-    on.exit(parallel::stopCluster(cl), add = TRUE)
+    on.exit(parallel::stopCluster(cl), add = TRUE, after = FALSE)
     parallel::clusterCall(cl, function(lp) {
         Sys.setenv(no_proxy = "127.0.0.1,localhost",
                    NO_PROXY = "127.0.0.1,localhost")
@@ -884,11 +896,11 @@ test_that("real throttled HTTP server download deduplicates waiters without bloc
         "Waiting for another process.*chem_props", results[[2L]]$messages
     )))
 
-    ## Worker 3 (offline read of cached resource B during A's 3.2 s download)
-    ## finishes in milliseconds (< 1.5 s) without blocking on resource A!
+    ## Worker 3 (offline read of cached resource B during A's 3.5 s download)
+    ## finishes without blocking on resource A's in-flight HTTP transfer!
     expect_identical(results[[3L]]$value, fixture_b)
     expect_length(results[[3L]]$warnings, 0L)
-    expect_lt(results[[3L]]$elapsed, 1.5)
+    expect_lt(results[[3L]]$elapsed, results[[1L]]$elapsed - 0.5)
 
     ## Real HTTP server received exactly 1 GET and 0 HEAD requests!
     methods <- readLines(req_log, warn = FALSE)
